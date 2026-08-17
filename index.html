@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="description" content="نظام احترافي لإدارة المبيعات والمخزون والأرباح">
+
+    <title>نظام إدارة المبيعات</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<!-- Authentication is shown before the application and handled by the server. -->
+<div id="authScreen" class="auth-screen" aria-live="polite">
+    <div class="auth-card">
+        <div class="auth-logo">📊</div>
+        <h1>Sales Pro</h1>
+        <p>سجّل الدخول لإدارة المبيعات والمخزون.</p>
+        <div class="auth-tabs">
+            <button type="button" class="auth-tab active" data-auth-tab="login">تسجيل الدخول</button>
+            <button type="button" class="auth-tab" data-auth-tab="register">إنشاء حساب</button>
+        </div>
+        <form id="loginForm" class="auth-form">
+            <label>البريد الإلكتروني<input id="loginEmail" type="email" autocomplete="email" required></label>
+            <label>كلمة المرور<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+            <button class="btn btn-primary" type="submit">دخول</button>
+        </form>
+        <form id="registerForm" class="auth-form hidden">
+            <label>الاسم<input id="registerName" type="text" autocomplete="name" required minlength="2"></label>
+            <label>البريد الإلكتروني<input id="registerEmail" type="email" autocomplete="email" required></label>
+            <label>كلمة المرور<input id="registerPassword" type="password" autocomplete="new-password" required minlength="8"></label>
+            <button class="btn btn-primary" type="submit">إنشاء حساب</button>
+        </form>
+        <p id="authMessage" class="auth-message"></p>
+    </div>
+</div>
+
+<!-- =========================
+     MOBILE HEADER
+========================= -->
+
+<header class="mobile-header">
+    <div class="brand-mobile">
+        <span class="brand-icon">📊</span>
+        <strong>Sales Pro</strong>
+    </div>
+
+    <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+</header>
+
+
+<!-- =========================
+     OVERLAY
+========================= -->
+
+<div id="overlay" class="overlay" onclick="closeSidebar()"></div>
+
+
+<!-- =========================
+     SIDEBAR
+========================= -->
+
+<aside id="sidebar" class="sidebar">
+
+    <div class="brand">
+        <div class="brand-logo">📊</div>
+
+        <div>
+            <strong>Sales Pro</strong>
+            <small>إدارة المبيعات</small>
+        </div>
+    </div>
+
+    <div class="user-panel">
+        <span id="currentUserName">—</span>
+        <small id="currentUserRole">—</small>
+        <button type="button" onclick="changePassword()">تغيير كلمة المرور</button>
+        <button type="button" onclick="logout()">تسجيل الخروج</button>
+    </div>
+
+    <div class="nav-label">القائمة الرئيسية</div>
+
+    <button class="nav-item active"
+            onclick="showSection('dashboard', this)">
+        <span>📊</span>
+        <span>لوحة التحكم</span>
+    </button>
+
+    <button class="nav-item"
+            onclick="showSection('products', this)">
+        <span>📦</span>
+        <span>المنتجات والمخزون</span>
+    </button>
+
+    <button class="nav-item admin-only"
+            onclick="showSection('addProduct', this)">
+        <span>➕</span>
+        <span>إضافة منتج</span>
+    </button>
+
+    <button class="nav-item"
+            onclick="showSection('sale', this)">
+        <span>🛒</span>
+        <span>تسجيل بيع</span>
+    </button>
+
+    <button class="nav-item"
+            onclick="showSection('sales', this)">
+        <span>🧾</span>
+        <span>المبيعات</span>
+    </button>
+
+    <button class="nav-item"
+            onclick="showSection('expenses', this)">
+        <span>💸</span>
+        <span>المصروفات</span>
+    </button>
+
+    <button class="nav-item"
+            onclick="showSection('customers', this)">
+        <span>👥</span>
+        <span>العملاء</span>
+    </button>
+
+    <button class="nav-item"
+            onclick="showSection('profits', this)">
+        <span>💰</span>
+        <span>الأرباح والخسائر</span>
+    </button>
+
+    <button class="nav-item"
+            onclick="showSection('calculator', this)">
+        <span>🧮</span>
+        <span>الحاسبة</span>
+    </button>
+
+    <div class="nav-label settings-label">النظام</div>
+
+    <button class="nav-item" onclick="toggleDarkMode()">
+        <span>🌙</span>
+        <span>الوضع الليلي</span>
+    </button>
+
+    <button class="nav-item" onclick="exportData()">
+        <span>📤</span>
+        <span>تصدير نسخة احتياطية</span>
+    </button>
+
+    <button class="nav-item" onclick="document.getElementById('importFile').click()">
+        <span>📥</span>
+        <span>استيراد نسخة</span>
+    </button>
+
+    <input
+        type="file"
+        id="importFile"
+        accept=".json"
+        hidden
+        onchange="importData(event)"
+    >
+
+</aside>
+
+
+<!-- =========================
+     MAIN
+========================= -->
+
+<main class="main">
+
+
+<!-- =========================
+     DASHBOARD
+========================= -->
+
+<section id="dashboard" class="section active">
+
+    <div class="topbar">
+
+        <div>
+            <h1>لوحة التحكم 👋</h1>
+
+            <p>
+                تابع أداء المبيعات والمخزون والأرباح.
+            </p>
+        </div>
+
+        <div class="date-box" id="todayDate"></div>
+
+    </div>
+
+
+    <div class="quick-actions">
+
+        <button class="btn btn-primary"
+                onclick="showSectionByName('sale')">
+            🛒 تسجيل بيع
+        </button>
+
+        <button class="btn admin-only"
+                onclick="showSectionByName('addProduct')">
+            ➕ إضافة منتج
+        </button>
+
+        <button class="btn admin-only"
+                onclick="showSectionByName('expenses')">
+            💸 إضافة مصروف
+        </button>
+
+    </div>
+
+
+    <!-- STATISTICS -->
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <div>
+                <p>إجمالي المبيعات</p>
+                <h2 id="totalSales">0.00 ج.م</h2>
+            </div>
+
+            <div class="stat-icon purple">🧾</div>
+        </div>
+
+
+        <div class="stat-card">
+            <div>
+                <p>إجمالي الربح</p>
+                <h2 id="totalProfit">0.00 ج.م</h2>
+            </div>
+
+            <div class="stat-icon green">📈</div>
+        </div>
+
+
+        <div class="stat-card">
+            <div>
+                <p>المصروفات</p>
+                <h2 id="totalExpenses">0.00 ج.م</h2>
+            </div>
+
+            <div class="stat-icon orange">💸</div>
+        </div>
+
+
+        <div class="stat-card">
+            <div>
+                <p>صافي الربح</p>
+                <h2 id="netProfit">0.00 ج.م</h2>
+            </div>
+
+            <div class="stat-icon blue">💰</div>
+        </div>
+
+
+        <div class="stat-card">
+            <div>
+                <p>عدد المنتجات</p>
+                <h2 id="totalProducts">0</h2>
+            </div>
+
+            <div class="stat-icon cyan">📦</div>
+        </div>
+
+
+        <div class="stat-card">
+            <div>
+                <p>عدد عمليات البيع</p>
+                <h2 id="totalTransactions">0</h2>
+            </div>
+
+            <div class="stat-icon pink">🛍️</div>
+        </div>
+
+    </div>
+
+
+    <!-- LOW STOCK -->
+
+    <div class="card">
+
+        <div class="card-header">
+
+            <div>
+                <h3>⚠️ تنبيه المخزون</h3>
+                <p class="muted">المنتجات التي تحتاج لإعادة التخزين</p>
+            </div>
+
+            <button class="btn btn-small"
+                    onclick="showSectionByName('products')">
+                عرض المنتجات
+            </button>
+
+        </div>
+
+        <div id="lowStockList" class="low-stock-list"></div>
+
+    </div>
+
+
+    <!-- LATEST SALES -->
+
+    <div class="card">
+
+        <div class="card-header">
+
+            <h3>آخر المبيعات</h3>
+
+            <button class="btn btn-primary btn-small"
+                    onclick="showSectionByName('sales')">
+                عرض الكل
+            </button>
+
+        </div>
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>المنتج</th>
+                        <th>الكمية</th>
+                        <th>الإجمالي</th>
+                        <th>الربح</th>
+                        <th>التاريخ</th>
+                    </tr>
+                </thead>
+
+                <tbody id="dashboardSales"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- =========================
+     PRODUCTS
+========================= -->
+
+<section id="products" class="section">
+
+    <div class="topbar">
+
+        <div>
+            <h1>📦 المنتجات والمخزون</h1>
+            <p>إدارة المنتجات والأسعار والكميات.</p>
+        </div>
+
+        <button class="btn btn-primary admin-only"
+                onclick="showSectionByName('addProduct')">
+            ➕ منتج جديد
+        </button>
+
+    </div>
+
+
+    <div class="card">
+
+        <div class="filters">
+
+            <input
+                id="productSearch"
+                class="search-box"
+                placeholder="🔎 ابحث باسم المنتج أو الكود أو التصنيف..."
+                oninput="renderProducts()"
+            >
+
+            <select id="stockFilter"
+                    onchange="renderProducts()">
+
+                <option value="all">كل المنتجات</option>
+                <option value="available">متوفر</option>
+                <option value="low">مخزون منخفض</option>
+                <option value="out">نفد المخزون</option>
+
+            </select>
+
+        </div>
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>المنتج</th>
+                        <th>الكود</th>
+                        <th>التصنيف</th>
+                        <th>شراء</th>
+                        <th>بيع</th>
+                        <th>الربح للوحدة</th>
+                        <th>المخزون</th>
+                        <th>الحالة</th>
+                        <th>إجراء</th>
+                    </tr>
+
+                </thead>
+
+                <tbody id="productsTable"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- =========================
+     ADD PRODUCT
+========================= -->
+
+<section id="addProduct" class="section">
+
+    <div class="topbar">
+
+        <div>
+            <h1>➕ إضافة منتج</h1>
+            <p>أضف منتجًا جديدًا إلى المخزون.</p>
+        </div>
+
+    </div>
+
+
+    <div class="card">
+
+        <form id="productForm">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label>اسم المنتج *</label>
+                    <input
+                        id="productName"
+                        type="text"
+                        placeholder="مثال: زجاجة مياه"
+                        required
+                    >
+                </div>
+
+
+                <div class="form-group">
+                    <label>كود المنتج</label>
+                    <input
+                        id="productCode"
+                        type="text"
+                        placeholder="PRD-001"
+                    >
+                </div>
+
+
+                <div class="form-group">
+                    <label>سعر الشراء *</label>
+                    <input
+                        id="buyPrice"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="0"
+                        required
+                    >
+                </div>
+
+
+                <div class="form-group">
+                    <label>سعر البيع *</label>
+                    <input
+                        id="sellPrice"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="0"
+                        required
+                    >
+                </div>
+
+
+                <div class="form-group">
+                    <label>الكمية الحالية *</label>
+                    <input
+                        id="stock"
+                        type="number"
+                        min="0"
+                        step="1"
+                        placeholder="0"
+                        required
+                    >
+                </div>
+
+
+                <div class="form-group">
+                    <label>حد التنبيه للمخزون</label>
+                    <input
+                        id="minStock"
+                        type="number"
+                        min="0"
+                        step="1"
+                        value="5"
+                    >
+                </div>
+
+
+                <div class="form-group">
+                    <label>التصنيف</label>
+                    <input
+                        id="category"
+                        type="text"
+                        placeholder="مثال: مشروبات"
+                    >
+                </div>
+
+
+                <div class="form-group">
+                    <label>الوحدة</label>
+
+                    <select id="unit">
+                        <option value="قطعة">قطعة</option>
+                        <option value="كرتونة">كرتونة</option>
+                        <option value="كيلو">كيلو</option>
+                        <option value="جرام">جرام</option>
+                        <option value="لتر">لتر</option>
+                        <option value="متر">متر</option>
+                        <option value="خدمة">خدمة</option>
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <div class="form-actions">
+
+                <button type="submit"
+                        class="btn btn-primary">
+                    💾 حفظ المنتج
+                </button>
+
+                <button type="reset"
+                        class="btn">
+                    مسح
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</section>
+
+
+<!-- =========================
+     SALE
+========================= -->
+
+<section id="sale" class="section">
+
+    <div class="topbar">
+
+        <div>
+            <h1>🛒 تسجيل بيع</h1>
+            <p>سجل عملية البيع وسيتم تحديث المخزون والأرباح تلقائيًا.</p>
+        </div>
+
+    </div>
+
+
+    <div class="card">
+
+        <form id="saleForm">
+
+            <div class="form-grid">
+
+                <div class="form-group full">
+
+                    <label>المنتج *</label>
+
+                    <select id="saleProduct" required>
+                        <option value="">-- اختر المنتج --</option>
+                    </select>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label>الكمية *</label>
+
+                    <input
+                        id="saleQuantity"
+                        type="number"
+                        min="1"
+                        value="1"
+                        required
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label>سعر الوحدة</label>
+
+                    <input
+                        id="salePrice"
+                        type="number"
+                        readonly
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label>إجمالي البيع</label>
+
+                    <input
+                        id="saleTotal"
+                        type="text"
+                        readonly
+                        value="0.00 ج.م"
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label>تكلفة البضاعة</label>
+
+                    <input
+                        id="saleCost"
+                        type="text"
+                        readonly
+                        value="0.00 ج.م"
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label>الربح / الخسارة</label>
+
+                    <input
+                        id="saleProfit"
+                        type="text"
+                        readonly
+                        value="0.00 ج.م"
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label>العميل</label>
+
+                    <select id="saleCustomer">
+                        <option value="">عميل نقدي</option>
+                    </select>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label>طريقة الدفع</label>
+
+                    <select id="paymentMethod">
+
+                        <option value="cash">نقدي</option>
+                        <option value="card">بطاقة</option>
+                        <option value="wallet">محفظة إلكترونية</option>
+                        <option value="transfer">تحويل بنكي</option>
+                        <option value="credit">آجل</option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <div class="sale-summary">
+
+                <div>
+                    <span>الإجمالي</span>
+                    <strong id="saleSummaryTotal">0.00 ج.م</strong>
+                </div>
+
+                <div>
+                    <span>الربح</span>
+                    <strong id="saleSummaryProfit">0.00 ج.م</strong>
+                </div>
+
+            </div>
+
+
+            <div class="form-actions">
+
+                <button
+                    type="submit"
+                    class="btn btn-primary btn-large">
+                    🛒 تأكيد البيع
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</section>
+
+
+<!-- =========================
+     SALES
+========================= -->
+
+<section id="sales" class="section">
+
+    <div class="topbar">
+
+        <div>
+            <h1>🧾 سجل المبيعات</h1>
+            <p>جميع عمليات البيع المسجلة.</p>
+        </div>
+
+    </div>
+
+
+    <div class="card">
+
+        <div class="filters">
+
+            <input
+                id="salesSearch"
+                class="search-box"
+                placeholder="🔎 ابحث عن عملية بيع..."
+                oninput="renderSales()"
+            >
+
+            <input
+                id="salesDateFilter"
+                type="date"
+                onchange="renderSales()"
+            >
+
+        </div>
+
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>المنتج</th>
+                        <th>العميل</th>
+                        <th>الكمية</th>
+                        <th>الإجمالي</th>
+                        <th>التكلفة</th>
+                        <th>الربح</th>
+                        <th>الدفع</th>
+                        <th>التاريخ</th>
+                        <th>إجراء</th>
+                    </tr>
+
+                </thead>
+
+                <tbody id="salesTable"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- =========================
+     EXPENSES
+========================= -->
+
+<section id="expenses" class="section">
+
+    <div class="topbar">
+
+        <div>
+            <h1>💸 المصروفات</h1>
+            <p>سجل مصروفات المحل لحساب صافي الربح.</p>
+        </div>
+
+    </div>
+
+
+    <div class="card">
+
+        <form id="expenseForm">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+
+                    <label>اسم المصروف *</label>
+
+                    <input
+                        id="expenseName"
+                        type="text"
+                        placeholder="مثال: كهرباء"
+                        required
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label>المبلغ *</label>
+
+                    <input
+                        id="expenseAmount"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="0"
+                        required
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label>التصنيف</label>
+
+                    <select id="expenseCategory">
+
+                        <option>إيجار</option>
+                        <option>كهرباء</option>
+                        <option>مياه</option>
+                        <option>رواتب</option>
+                        <option>نقل</option>
+                        <option>تسويق</option>
+                        <option>صيانة</option>
+                        <option>أخرى</option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <div class="form-actions">
+
+                <button class="btn btn-primary"
+                        type="submit">
+                    💾 إضافة المصروف
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+
+    <div class="card">
+
+        <div class="card-header">
+
+            <h3>سجل المصروفات</h3>
+
+            <strong id="expensesTotal">
+                0.00 ج.م
+            </strong>
+
+        </div>
+
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>المصروف</th>
+                        <th>التصنيف</th>
+                        <th>المبلغ</th>
+                        <th>التاريخ</th>
+                        <th>إجراء</th>
+                    </tr>
+
+                </thead>
+
+                <tbody id="expensesTable"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- =========================
+     CUSTOMERS
+========================= -->
+
+<section id="customers" class="section">
+
+    <div class="topbar">
+
+        <div>
+            <h1>👥 العملاء</h1>
+            <p>إدارة بيانات العملاء ومتابعة مشترياتهم.</p>
+        </div>
+
+    </div>
+
+
+    <div class="card">
+
+        <form id="customerForm">
+
+            <div class="form-grid">
+
+                <div class="form-group">
+
+                    <label>اسم العميل *</label>
+
+                    <input
+                        id="customerName"
+                        type="text"
+                        placeholder="اسم العميل"
+                        required
+                    >
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label>رقم الهاتف</label>
+
+                    <input
+                        id="customerPhone"
+                        type="tel"
+                        placeholder="01xxxxxxxxx"
+                    >
+
+                </div>
+
+            </div>
+
+
+            <div class="form-actions">
+
+                <button class="btn btn-primary"
+                        type="submit">
+                    ➕ إضافة العميل
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+
+    <div class="card">
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>العميل</th>
+                        <th>الهاتف</th>
+                        <th>عدد المبيعات</th>
+                        <th>إجمالي المشتريات</th>
+                        <th>إجراء</th>
+                    </tr>
+
+                </thead>
+
+                <tbody id="customersTable"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- =========================
+     PROFITS
+========================= -->
+
+<section id="profits" class="section">
+
+    <div class="topbar">
+
+        <div>
+            <h1>💰 الأرباح والخسائر</h1>
+            <p>تحليل مالي شامل للنظام.</p>
+        </div>
+
+        <button class="btn"
+                onclick="printReport()">
+            🖨️ طباعة التقرير
+        </button>
+
+    </div>
+
+
+    <div class="profit-box">
+
+        <div class="profit-item">
+            <span>إجمالي المبيعات</span>
+            <strong id="profitSales">0.00 ج.م</strong>
+        </div>
+
+        <div class="profit-item">
+            <span>تكلفة البضاعة</span>
+            <strong id="profitCost">0.00 ج.م</strong>
+        </div>
+
+        <div class="profit-item positive">
+            <span>إجمالي الربح</span>
+            <strong id="profitGross">0.00 ج.م</strong>
+        </div>
+
+        <div class="profit-item negative">
+            <span>المصروفات</span>
+            <strong id="profitExpenses">0.00 ج.م</strong>
+        </div>
+
+        <div class="profit-item primary-profit">
+            <span>صافي الربح</span>
+            <strong id="profitNet">0.00 ج.م</strong>
+        </div>
+
+    </div>
+
+
+    <div class="card">
+
+        <div class="card-header">
+            <h3>تفاصيل المبيعات</h3>
+        </div>
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+                        <th>المنتج</th>
+                        <th>الكمية</th>
+                        <th>المبيعات</th>
+                        <th>التكلفة</th>
+                        <th>الربح</th>
+                    </tr>
+
+                </thead>
+
+                <tbody id="profitsTable"></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- =========================
+     CALCULATOR
+========================= -->
+
+<section id="calculator" class="section">
+
+    <div class="topbar">
+
+        <div>
+            <h1>🧮 الحاسبة</h1>
+            <p>احسب الأسعار والربح والهامش ونقطة التعادل.</p>
+        </div>
+
+    </div>
+
+
+    <div class="calculator-layout">
+
+        <div class="card">
+
+            <h3>حاسبة الربح</h3>
+
+            <div class="form-group">
+
+                <label>سعر الشراء</label>
+
+                <input id="calcBuy"
+                       type="number"
+                       min="0"
+                       step="0.01"
+                       value="100"
+                       oninput="calculateProfit()">
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>سعر البيع</label>
+
+                <input id="calcSell"
+                       type="number"
+                       min="0"
+                       step="0.01"
+                       value="150"
+                       oninput="calculateProfit()">
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>الكمية</label>
+
+                <input id="calcQuantity"
+                       type="number"
+                       min="1"
+                       value="1"
+                       oninput="calculateProfit()">
+
+            </div>
+
+
+            <div class="calculator-results">
+
+                <div>
+                    <span>ربح الوحدة</span>
+                    <strong id="calcUnitProfit">0</strong>
+                </div>
+
+                <div>
+                    <span>إجمالي الربح</span>
+                    <strong id="calcTotalProfit">0</strong>
+                </div>
+
+                <div>
+                    <span>هامش الربح</span>
+                    <strong id="calcMargin">0%</strong>
+                </div>
+
+                <div>
+                    <span>نسبة الزيادة</span>
+                    <strong id="calcMarkup">0%</strong>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <h3>حاسبة سريعة</h3>
+
+            <div class="simple-calculator">
+
+                <input
+                    id="simpleCalc"
+                    type="text"
+                    placeholder="مثال: 100 + 50 * 2"
+                >
+
+                <button
+                    class="btn btn-primary"
+                    onclick="runCalculator()">
+                    احسب
+                </button>
+
+                <div id="calculatorResult"
+                     class="calculator-result">
+                    النتيجة تظهر هنا
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+</main>
+
+
+<!-- =========================
+     TOAST
+========================= -->
+
+<div id="toast" class="toast"></div>
+
+
+<!-- =========================
+     SCRIPT
+========================= -->
+
+<script src="script.js"></script>
+
+</body>
+</html>
